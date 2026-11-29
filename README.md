@@ -17,6 +17,26 @@
 
 **الموبايل:** التطبيق نفسه بيشتغل كتطبيق موبايل (PWA). بيتثبّت على الشاشة الرئيسية من المتصفح، وبيوصّل إشعارات، وبيشتغل بملء الشاشة. ولو عايزه على Google Play وApp Store، ممكن يتغلّف بـ Capacitor من غير ما نغيّر الكود.
 
+## لقطات من التطبيق
+
+| لوحة تحكم المعمل | الوضع الليلي | على الموبايل |
+|---|---|---|
+| ![](docs/screenshots/dashboard.png) | ![](docs/screenshots/dashboard-dark.png) | ![](docs/screenshots/dashboard-mobile.png) |
+
+| تفاصيل الحجز والنتايج | شغل الفني | الحسابات الشهرية |
+|---|---|---|
+| ![](docs/screenshots/booking.png) | ![](docs/screenshots/technician.png) | ![](docs/screenshots/accounting-monthly.png) |
+
+| المخزون والنواقص | ملف المريض وكشف الحساب | لوحة مالك المنصة |
+|---|---|---|
+| ![](docs/screenshots/inventory.png) | ![](docs/screenshots/patient-profile.png) | ![](docs/screenshots/platform-owner.png) |
+
+| الحجز الأونلاين (موبايل) | نتيجة المريض (موبايل) | تقرير النتيجة |
+|---|---|---|
+| ![](docs/screenshots/online-booking-mobile.png) | ![](docs/screenshots/patient-result-mobile.png) | ![](docs/screenshots/result-report.png) |
+
+صفحة المنتج: ![](docs/screenshots/landing.png)
+
 ## التقنيات
 Next.js 15 (App Router + Server Actions) · TypeScript · PostgreSQL + Prisma · Tailwind CSS · Web Push.
 الواجهة عربي بالكامل ومن اليمين للشمال، وفيها وضع ليلي.
