@@ -64,6 +64,16 @@ npm run vapid
 حط المفتاحين في `NEXT_PUBLIC_VAPID_PUBLIC_KEY` و`VAPID_PRIVATE_KEY`. هيظهر زرار "فعّل الإشعارات على الجهاز" لكل مستخدم. الإشعارات محتاجة HTTPS (أو localhost).
 
 ## النشر
+
+### أسرع طريقة: Render (مجاني للتجربة)
+1. افتح [render.com](https://render.com) وسجّل دخول بحساب GitHub.
+2. **New → Blueprint** واختار ريبو `ra3y-app`. Render هيقرأ ملف `render.yaml` ويعمل قاعدة البيانات والتطبيق لوحدهم.
+3. بعد ما النشر يخلص (حوالي 5 دقايق)، افتح الرابط اللي بيظهر (`https://ra3y-xxxx.onrender.com`).
+4. كلمة سر مالك المنصة موجودة في Render: **ra3y → Environment → `SUPER_ADMIN_PASSWORD`**.
+
+حدود الباقة المجانية: التطبيق بيقفل بعد 15 دقيقة من غير استخدام، وأول فتحة بعدها بتاخد حوالي دقيقة. قاعدة البيانات المجانية بتنتهي بعد 30 يوم. ملفات التقارير المرفوعة بتتمسح مع كل إعادة تشغيل. للاستخدام الحقيقي، رقّي التطبيق وقاعدة البيانات لباقة مدفوعة، وضيف Disk وخلّي `UPLOAD_DIR` يشاور عليه.
+
+### أي استضافة تانية
 محتاج استضافة Node.js وقاعدة PostgreSQL، زي Railway أو Render أو VPS، وقاعدة بيانات من Neon أو Supabase أو Railway.
 ```bash
 npm run build && npm run db:push && npm start
