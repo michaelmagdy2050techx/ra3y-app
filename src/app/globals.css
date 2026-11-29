@@ -1,0 +1,91 @@
+@import "@fontsource/ibm-plex-sans-arabic/400.css";
+@import "@fontsource/ibm-plex-sans-arabic/500.css";
+@import "@fontsource/ibm-plex-sans-arabic/600.css";
+@import "@fontsource/ibm-plex-sans-arabic/700.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tokens as RGB triplets so Tailwind can apply alpha */
+:root {
+  --paper: 243 246 245;
+  --surface: 255 255 255;
+  --sunken: 233 239 237;
+  --ink: 19 40 42;
+  --muted: 91 111 112;
+  --line: 213 224 221;
+  --brand: 14 107 102;
+  --brand-strong: 10 79 75;
+  --brand-soft: 220 239 236;
+  --cap-lavender: 126 107 196;
+  --cap-gold: 201 154 30;
+  --cap-red: 196 69 59;
+  --cap-blue: 60 134 192;
+  --cap-green: 47 143 91;
+  --cap-grey: 126 138 140;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: 14 26 27; --surface: 20 36 37; --sunken: 11 21 22; --ink: 228 238 236; --muted: 147 167 166;
+    --line: 35 57 58; --brand: 63 179 169; --brand-strong: 108 207 197; --brand-soft: 19 53 51;
+    --cap-lavender: 160 145 224; --cap-gold: 224 182 70; --cap-red: 232 110 100; --cap-blue: 104 170 222;
+    --cap-green: 88 190 132; --cap-grey: 150 162 164;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: 14 26 27; --surface: 20 36 37; --sunken: 11 21 22; --ink: 228 238 236; --muted: 147 167 166;
+  --line: 35 57 58; --brand: 63 179 169; --brand-strong: 108 207 197; --brand-soft: 19 53 51;
+  --cap-lavender: 160 145 224; --cap-gold: 224 182 70; --cap-red: 232 110 100; --cap-blue: 104 170 222;
+  --cap-green: 88 190 132; --cap-grey: 150 162 164;
+  color-scheme: dark;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { @apply bg-paper text-ink font-sans antialiased; font-feature-settings: "tnum" 1; line-height: 1.6; }
+:focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 h-10 text-sm font-semibold transition-colors disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap; }
+  .btn-primary { @apply btn bg-brand text-white hover:bg-brand-strong dark:text-paper; }
+  .btn-ghost { @apply btn text-ink hover:bg-sunken; }
+  .btn-outline { @apply btn border border-line bg-surface text-ink hover:bg-sunken; }
+  .btn-danger { @apply btn bg-cap-red/10 text-cap-red hover:bg-cap-red/20; }
+  .btn-sm { @apply h-8 px-3 text-xs; }
+
+  .input { @apply w-full h-10 rounded-lg border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20; }
+  textarea.input { @apply h-auto py-2 min-h-[84px]; }
+  .label { @apply block text-sm font-medium text-ink mb-1.5; }
+  .hint { @apply text-xs text-muted mt-1; }
+
+  .panel { @apply bg-surface border border-line rounded-xl; }
+  .panel-head { @apply flex items-center justify-between gap-3 px-5 py-3.5 border-b border-line; }
+  .panel-title { @apply text-[15px] font-semibold; }
+
+  .table { @apply w-full text-sm; }
+  .table th { @apply text-start font-medium text-muted text-xs px-4 py-2.5 bg-sunken/60 border-b border-line whitespace-nowrap; }
+  .table td { @apply px-4 py-3 border-b border-line/70 align-middle; }
+  .table tr:last-child td { @apply border-b-0; }
+  .table tbody tr:hover td { @apply bg-sunken/40; }
+
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 h-6 text-xs font-medium bg-sunken text-muted; }
+}
+
+/* Specimen-tube status pill: a coloured cap on the leading edge of a clear tube */
+.tube { display: inline-flex; align-items: center; height: 24px; border-radius: 999px; border: 1px solid rgb(var(--line));
+  background: rgb(var(--surface)); font-size: 12px; font-weight: 500; padding-inline-end: 10px; overflow: hidden; white-space: nowrap; }
+.tube::before { content: ""; width: 12px; align-self: stretch; margin-inline-end: 8px; background: var(--cap); }
+
+/* Specimen label for booking numbers */
+.specimen { display: inline-flex; flex-direction: column; align-items: center; border: 1px dashed rgb(var(--line));
+  border-radius: 6px; padding: 2px 8px 1px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.specimen .bars { height: 8px; width: 100%; min-width: 48px;
+  background: repeating-linear-gradient(90deg, rgb(var(--ink)) 0 1px, transparent 1px 3px, rgb(var(--ink)) 3px 5px, transparent 5px 6px); opacity: .55; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+}

@@ -1,0 +1,346 @@
+// Ra3y — multi-tenant schema. Every lab-owned row carries labId; all queries are scoped by it.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  LAB_ADMIN
+  RECEPTION
+  TECHNICIAN
+  ACCOUNTANT
+  PATIENT
+}
+
+enum LabStatus {
+  TRIAL
+  ACTIVE
+  SUSPENDED
+}
+
+enum Plan {
+  BASIC
+  PRO
+  ENTERPRISE
+}
+
+enum SampleType {
+  EDTA      // lavender cap — CBC, HbA1c
+  SERUM     // gold/red cap — chemistry, hormones
+  CITRATE   // light blue cap — coagulation
+  HEPARIN   // green cap
+  FLUORIDE  // grey cap — glucose
+  URINE
+  STOOL
+  SWAB
+  OTHER
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  SAMPLE_COLLECTED
+  IN_PROGRESS
+  READY
+  DELIVERED
+  CANCELLED
+}
+
+enum VisitType {
+  LAB_VISIT
+  HOME_VISIT
+}
+
+enum BookingSource {
+  ONLINE
+  WALK_IN
+}
+
+enum ItemStatus {
+  PENDING
+  IN_PROGRESS
+  DONE
+}
+
+enum Flag {
+  NORMAL
+  LOW
+  HIGH
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  WALLET
+  INSTAPAY
+}
+
+enum StockReason {
+  IN
+  OUT
+  ADJUST
+}
+
+model Lab {
+  id                String    @id @default(cuid())
+  slug              String    @unique
+  name              String
+  phone             String?
+  whatsapp          String?
+  address           String?
+  city              String?
+  logoUrl           String?
+  accentColor       String    @default("#0E6B66")
+  status            LabStatus @default(TRIAL)
+  plan              Plan      @default(BASIC)
+  subscriptionEnds  DateTime?
+  monthlyFee        Int       @default(0)
+  workStart         Int       @default(8)  // hour of day
+  workEnd           Int       @default(22)
+  slotMinutes       Int       @default(30)
+  slotCapacity      Int       @default(4)
+  homeVisitFee      Int       @default(100)
+  homeVisits        Boolean   @default(true)
+  autoConfirm       Boolean   @default(false)
+  resultFooter      String?
+  doctorName        String?
+  bookingSeq        Int       @default(0)
+  createdAt         DateTime  @default(now())
+
+  users         User[]
+  patients      Patient[]
+  tests         Test[]
+  bookings      Booking[]
+  payments      Payment[]
+  expenses      Expense[]
+  items         InventoryItem[]
+  notifications Notification[]
+  subPayments   SubscriptionPayment[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  labId        String?
+  lab          Lab?     @relation(fields: [labId], references: [id], onDelete: Cascade)
+  role         Role
+  name         String
+  phone        String
+  email        String?
+  passwordHash String
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  patient       Patient?
+  sessions      Session[]
+  notifications Notification[]
+  pushSubs      PushSubscription[]
+  assigned      BookingTest[]   @relation("tech")
+  payments      Payment[]
+  movements     StockMovement[]
+
+  @@unique([labId, phone])
+  @@index([labId, role])
+}
+
+model Session {
+  id        String   @id // sha256 of the cookie token
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Patient {
+  id        String    @id @default(cuid())
+  labId     String
+  lab       Lab       @relation(fields: [labId], references: [id], onDelete: Cascade)
+  userId    String?   @unique
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name      String
+  phone     String
+  gender    String?   // "M" | "F"
+  birthDate DateTime?
+  notes     String?
+  createdAt DateTime  @default(now())
+
+  bookings Booking[]
+
+  @@unique([labId, phone])
+  @@index([labId, name])
+}
+
+model Test {
+  id             String     @id @default(cuid())
+  labId          String
+  lab            Lab        @relation(fields: [labId], references: [id], onDelete: Cascade)
+  code           String
+  name           String
+  category       String
+  sampleType     SampleType @default(SERUM)
+  price          Int
+  turnaroundHrs  Int        @default(24)
+  unit           String?
+  refLow         Float?
+  refHigh        Float?
+  refText        String?
+  instructions   String?
+  active         Boolean    @default(true)
+  createdAt      DateTime   @default(now())
+
+  items BookingTest[]
+
+  @@unique([labId, code])
+}
+
+model Booking {
+  id           String        @id @default(cuid())
+  labId        String
+  lab          Lab           @relation(fields: [labId], references: [id], onDelete: Cascade)
+  number       Int
+  patientId    String
+  patient      Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  scheduledAt  DateTime
+  visitType    VisitType     @default(LAB_VISIT)
+  address      String?
+  source       BookingSource @default(ONLINE)
+  status       BookingStatus @default(PENDING)
+  notes        String?
+  subtotal     Int           @default(0)
+  discount     Int           @default(0)
+  homeFee      Int           @default(0)
+  total        Int           @default(0)
+  paid         Int           @default(0)
+  shareToken   String        @unique
+  resultFile   String?       // stored file name of an uploaded PDF report
+  releasedAt   DateTime?
+  confirmedAt  DateTime?
+  collectedAt  DateTime?
+  createdAt    DateTime      @default(now())
+
+  items    BookingTest[]
+  payments Payment[]
+
+  @@unique([labId, number])
+  @@index([labId, scheduledAt])
+  @@index([labId, status])
+}
+
+model BookingTest {
+  id           String     @id @default(cuid())
+  bookingId    String
+  booking      Booking    @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  testId       String
+  test         Test       @relation(fields: [testId], references: [id])
+  price        Int
+  status       ItemStatus @default(PENDING)
+  technicianId String?
+  technician   User?      @relation("tech", fields: [technicianId], references: [id], onDelete: SetNull)
+  value        Float?
+  valueText    String?
+  flag         Flag?
+  comment      String?
+  completedAt  DateTime?
+
+  @@index([technicianId, status])
+}
+
+model Payment {
+  id           String        @id @default(cuid())
+  labId        String
+  lab          Lab           @relation(fields: [labId], references: [id], onDelete: Cascade)
+  bookingId    String
+  booking      Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  amount       Int           // negative = refund
+  method       PaymentMethod @default(CASH)
+  receivedById String?
+  receivedBy   User?         @relation(fields: [receivedById], references: [id], onDelete: SetNull)
+  note         String?
+  createdAt    DateTime      @default(now())
+
+  @@index([labId, createdAt])
+}
+
+model Expense {
+  id        String   @id @default(cuid())
+  labId     String
+  lab       Lab      @relation(fields: [labId], references: [id], onDelete: Cascade)
+  category  String
+  amount    Int
+  note      String?
+  date      DateTime @default(now())
+  createdAt DateTime @default(now())
+
+  @@index([labId, date])
+}
+
+model InventoryItem {
+  id          String    @id @default(cuid())
+  labId       String
+  lab         Lab       @relation(fields: [labId], references: [id], onDelete: Cascade)
+  name        String
+  category    String
+  unit        String
+  quantity    Int       @default(0)
+  minQuantity Int       @default(0)
+  unitCost    Int       @default(0)
+  expiresAt   DateTime?
+  supplier    String?
+  createdAt   DateTime  @default(now())
+
+  movements StockMovement[]
+
+  @@index([labId])
+}
+
+model StockMovement {
+  id        String        @id @default(cuid())
+  itemId    String
+  item      InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  change    Int
+  reason    StockReason
+  note      String?
+  userId    String?
+  user      User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime      @default(now())
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  labId     String?
+  lab       Lab?      @relation(fields: [labId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+}
+
+model SubscriptionPayment {
+  id        String   @id @default(cuid())
+  labId     String
+  lab       Lab      @relation(fields: [labId], references: [id], onDelete: Cascade)
+  amount    Int
+  months    Int
+  note      String?
+  createdAt DateTime @default(now())
+}
